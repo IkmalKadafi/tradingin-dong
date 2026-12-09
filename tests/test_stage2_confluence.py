@@ -320,3 +320,11 @@ def test_confluence_blocks_on_pause_offline_and_bearish_regime(
     )
     assert d_bearish.action == "WAIT"
     assert d_bearish.blocked_by_reason == "BEARISH_REGIME_DEFENSIVE"
+
+
+def test_stage2_schema_compatible_with_google_genai_transformer() -> None:
+    from google.genai import _transformers
+
+    schema = _transformers.t_schema(None, Stage2MultiLensOutput)
+    assert schema is not None
+    assert "risk" in (schema.properties or {})

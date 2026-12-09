@@ -1,12 +1,14 @@
 """FR-06 Stage 2 Gemini Multi-Lens reasoning engine with Pydantic & fallback chain."""
 
 import json
+import logging
 import re
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from hermes_idx.market.ihsg_regime import IhsgRegimeResult
@@ -23,6 +25,7 @@ _REQUIRED_SKILLS = (
     "risk_analysis",
 )
 _PLAYBOOK_VERSION_RE = re.compile(r"playbook_version_id:\s*([A-Za-z0-9._-]+)")
+logger = logging.getLogger(__name__)
 
 
 def load_playbook_version(
@@ -158,7 +161,20 @@ def run_stage2_reasoning(
                     analysis=parsed,
                     llm_offline=False,
                 )
-            except (OSError, RuntimeError, ValueError, TimeoutError):
+            except (
+                genai_errors.APIError,
+                OSError,
+                RuntimeError,
+                ValueError,
+                TimeoutError,
+            ) as exc:
+                logger.warning(
+                    "Stage 2 call failed for %s (%s attempt %d): %s",
+                    candidate.ticker,
+                    active_model,
+                    attempt + 1,
+                    exc,
+                )
                 if attempt < max_retries and base_backoff_seconds > 0:
                     time.sleep(base_backoff_seconds * (2**attempt))
 

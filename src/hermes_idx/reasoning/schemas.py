@@ -40,7 +40,7 @@ class RiskAnalysisOutput(BaseModel):
 
     bear_case_reasons: list[str] = Field(default_factory=list)
     early_warning_signals: list[str] = Field(default_factory=list)
-    invalidation_price: float = Field(gt=0.0)
+    invalidation_price: float = Field(ge=1.0)
     retail_hype_flag: bool = False
     soft_risk_veto: Literal["APPROVE", "DOWNGRADE", "REJECT"]
 
