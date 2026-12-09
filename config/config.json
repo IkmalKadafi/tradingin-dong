@@ -1,0 +1,21 @@
+{
+  "timezone": "Asia/Jakarta",
+  "heartbeat_time_wib": "08:20",
+  "gemini_model": "gemini-3.5-flash-lite",
+  "gemini_fallback_models": ["gemini-3.5-flash", "gemini-3.1-flash-lite"],
+  "idx_edge_base_url": "https://stock.arjum.com",
+  "zapi_base_url": "https://zapi.ink",
+  "idx_edge_daily_quota": 1000,
+  "zapi_monthly_quota": 600,
+  "zapi_daily_hard_cap": 25,
+  "zapi_idx_max_cost": 2,
+  "zapi_pluang_stockbit_max_cost": 5,
+  "virtual_capital_idr": 100000000,
+  "max_risk_per_trade_pct": 1.5,
+  "max_open_positions": 5,
+  "buy_fee_pct": 0.15,
+  "sell_fee_pct": 0.25,
+  "slippage_pct": 0.20,
+  "circuit_breaker_max_dd_pct": 10.0,
+  "circuit_breaker_consecutive_sl": 5
+}

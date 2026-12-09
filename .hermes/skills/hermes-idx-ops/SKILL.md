@@ -1,0 +1,42 @@
+---
+name: hermes-idx-ops
+description: Operational runbook for Hermes-IDX (IDX trading co-pilot): Daily Heartbeat, API quota audit, pause/resume state, and strict FR-07 budget governance.
+---
+
+# Hermes-IDX Operations Skill
+
+Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan status **Hermes-IDX** di workspace `d:\Dafi lab\Trading Bot`.
+
+## Guardrails Wajib
+1. Selalu hormati `CORE_RULES.md` (*IMMUTABLE*) dan `STRATEGY_PLAYBOOK.md`.
+2. **Dilarang** memanggil endpoint `zapi.ink` atau `stock.arjum.com` secara bebas (*free tool-call*) untuk tugas rutin. Selalu jalankan skrip wrapper Python di bawah `.venv\Scripts\python.exe`.
+3. Seluruh data berita eksternal wajib diproses melalui sanitizer `<untrusted_text>`.
+
+## Prosedur Operasional
+
+### 1. Audit API & Kuota (`stock.arjum.com` + `zapi.ink`)
+- Cek saldo kuota lokal tanpa request jaringan:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/audit_apis.py --dry-run
+  ```
+- Audit konektivitas live (1 request per API):
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/audit_apis.py
+  ```
+
+### 2. Daily Heartbeat (08.20 WIB pada Hari Bursa)
+- Simulasi penuh (mengabaikan libur bursa & tidak mengirim ke Telegram):
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_heartbeat.py --dry-run --force
+  ```
+- Eksekusi terjadwal hari bursa (otomatis dilewati jika akhir pekan / tanggal di `config/idx_holidays.json`):
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_heartbeat.py
+  ```
+
+### 3. Kontrol Bot Telegram (`/pause`, `/resume`, `/status`)
+- Jalankan listener bot:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_bot.py
+  ```
+- Pastikan perintah hanya diproses dari `TELEGRAM_CHAT_ID` yang terdaftar di `.env`.

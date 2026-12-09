@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-idx"
+version = "0.1.0"
+description = "Autonomous Self-Improving IDX Trading Co-Pilot"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "httpx>=0.28",
+    "google-genai>=1.0",
+    "yfinance>=0.2.50",
+    "feedparser>=6.0",
+    "python-telegram-bot>=21.0",
+    "psutil>=6.0",
+    "tzdata>=2024.1",
+    "mplfinance>=0.12.10b0",
+    "six>=1.16",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
