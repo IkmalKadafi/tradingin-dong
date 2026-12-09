@@ -17,7 +17,7 @@ class AppConfig(BaseModel):
         default_factory=lambda: ["gemini-3.5-flash", "gemini-3.1-flash-lite"]
     )
     idx_edge_base_url: str = "https://stock.arjum.com"
-    zapi_base_url: str = "https://zapi.ink"
+    zapi_base_url: str = "https://api.zapi.ink"
     idx_edge_daily_quota: int = Field(gt=0)
     zapi_monthly_quota: int = Field(gt=0)
     zapi_daily_hard_cap: int = Field(gt=0)

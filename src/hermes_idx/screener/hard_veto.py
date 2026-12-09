@@ -74,8 +74,18 @@ def log_shadow_veto(
     virtual_sl: float | None,
     feature_snapshot: dict[str, Any],
 ) -> None:
-    """Persist a rejected candidate into shadow_veto_log for post-mortem tracking."""
+    """Persist a rejected candidate into shadow_veto_log (deduped per day & layer)."""
     with db_session(db_path) as conn:
+        exists = conn.execute(
+            """
+            SELECT 1 FROM shadow_veto_log
+            WHERE ticker = ? AND scan_date = ? AND veto_layer = ?
+            LIMIT 1
+            """,
+            (ticker, scan_date, veto_layer),
+        ).fetchone()
+        if exists is not None:
+            return
         conn.execute(
             """
             INSERT INTO shadow_veto_log (

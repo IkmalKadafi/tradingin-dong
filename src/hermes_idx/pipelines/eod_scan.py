@@ -56,25 +56,45 @@ def classify_broker_flow(
 def _extract_net_buy_value(payload: Any) -> float:
     if not isinstance(payload, dict):
         return 0.0
-    for key in ("net_buy_value", "net_buy", "net_value"):
+    for key in ("net_buy_value", "net_buy", "net_value", "foreign_net"):
         if key in payload and payload[key] is not None:
             return float(payload[key])
-    nested = payload.get("data")
-    if isinstance(nested, dict):
-        return _extract_net_buy_value(nested)
+
+    brokers = payload.get("brokers")
+    if isinstance(brokers, list) and brokers:
+        nvals = [
+            float(b["nval"])
+            for b in brokers
+            if isinstance(b, dict) and b.get("nval") is not None
+        ]
+        if nvals:
+            top5 = sorted(nvals, key=abs, reverse=True)[:5]
+            return sum(top5)
+
+    for nested_key in ("data", "summary"):
+        nested = payload.get(nested_key)
+        if isinstance(nested, dict):
+            return _extract_net_buy_value(nested)
     return 0.0
 
 
 def fetch_eod_broker_flow(
     ticker: str,
     idx_client: IdxEdgeClient,
-    summary_endpoint: str = "/broker_summary",
+    summary_endpoint: str = "/api/broker-summary/{ticker}",
 ) -> BrokerFlowSummary:
     """Fetch official daily broker flow for a ticker via IDX Edge."""
     norm = normalize_ticker(ticker)
+    if "{ticker}" in summary_endpoint:
+        endpoint = summary_endpoint.format(ticker=norm)
+        params = None
+    else:
+        endpoint = summary_endpoint
+        params = {"ticker": norm}
+
     res = idx_client.get(
-        summary_endpoint,
-        params={"ticker": norm},
+        endpoint,
+        params=params,
         cache_ttl_seconds=43200,
     )
     if not res.ok:
@@ -88,6 +108,81 @@ def fetch_eod_broker_flow(
     )
 
 
+def fetch_screener_tickers(
+    idx_client: IdxEdgeClient,
+    limit: int = 20,
+    endpoint: str = "/api/screener/latest",
+) -> list[str]:
+    """Fetch candidate stock tickers from IDX Edge screener endpoint."""
+    res = idx_client.get(endpoint, cache_ttl_seconds=1800)
+    if not res.ok or not isinstance(res.data, dict):
+        return []
+
+    rows = res.data.get("rows") or res.data.get("data") or res.data.get("items") or []
+    if not isinstance(rows, list):
+        return []
+
+    tickers: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        code = row.get("stock_code") or row.get("ticker") or row.get("code")
+        if not isinstance(code, str) or not code.strip():
+            continue
+        norm = normalize_ticker(code)
+        if norm not in seen:
+            seen.add(norm)
+            tickers.append(norm)
+        if len(tickers) >= limit:
+            break
+    return tickers
+
+
+def fetch_history_ohlcv(
+    ticker: str,
+    idx_client: IdxEdgeClient,
+    endpoint_template: str = "/api/history/{ticker}",
+) -> pd.DataFrame | None:
+    """Fetch daily OHLCV DataFrame sorted ascending from IDX Edge history endpoint."""
+    norm = normalize_ticker(ticker)
+    endpoint = endpoint_template.format(ticker=norm)
+    res = idx_client.get(endpoint, cache_ttl_seconds=3600)
+    if not res.ok or not isinstance(res.data, dict):
+        return None
+
+    rows = res.data.get("rows") or res.data.get("data") or []
+    if not isinstance(rows, list) or not rows:
+        return None
+
+    records: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        dt_val = row.get("date") or row.get("Date")
+        if not dt_val or row.get("close") is None:
+            continue
+        close_val = float(row["close"])
+        records.append(
+            {
+                "Date": dt_val,
+                "Open": float(row.get("open", close_val)),
+                "High": float(row.get("high", close_val)),
+                "Low": float(row.get("low", close_val)),
+                "Close": close_val,
+                "Volume": float(row.get("volume", 0.0)),
+            }
+        )
+
+    if not records:
+        return None
+
+    df = pd.DataFrame(records)
+    df["Date"] = pd.to_datetime(df["Date"])
+    df = df.set_index("Date").sort_index()
+    return df[["Open", "High", "Low", "Close", "Volume"]]
+
+
 def run_eod_deep_scan(
     universe_ohlcv: dict[str, pd.DataFrame],
     board_snapshot: BoardSnapshot,
@@ -95,6 +190,7 @@ def run_eod_deep_scan(
     idx_client: IdxEdgeClient | None = None,
     now_wib: datetime | None = None,
     force: bool = False,
+    dry_run: bool = False,
     max_watchlist: int = 5,
     broker_fetcher: Callable[[str], BrokerFlowSummary] | None = None,
     spread_pct_map: dict[str, float] | None = None,
@@ -134,6 +230,7 @@ def run_eod_deep_scan(
         broker_distribution_flags=dist_flags,
         broker_net_buy=net_buy_map,
         spread_pct_map=spread_pct_map,
+        log_vetoes=not dry_run,
     )
 
     scan_date = dt.strftime("%Y-%m-%d")
@@ -160,7 +257,8 @@ def run_eod_deep_scan(
         scan_date=scan_date,
         items=items,
     )
-    save_watchlist(db_path, watchlist)
+    if not dry_run:
+        save_watchlist(db_path, watchlist)
 
     return EodScanResult(
         skipped=False,

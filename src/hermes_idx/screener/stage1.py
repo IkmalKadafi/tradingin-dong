@@ -52,6 +52,7 @@ def run_stage1_screener(
     spread_pct_map: dict[str, float] | None = None,
     min_liquidity_idr: float = 10_000_000_000.0,
     min_rr: float = 1.5,
+    log_vetoes: bool = True,
 ) -> Stage1ScreenOutput:
     """Screen universe deterministically, log Hard Vetoes, and return top candidates."""
     scan_day = as_of_date or datetime.now(WIB).date()
@@ -88,22 +89,23 @@ def run_stage1_screener(
 
         if not veto.passed:
             vetoed_count += 1
-            log_shadow_veto(
-                db_path=db_path,
-                ticker=ticker,
-                scan_date=scan_date_str,
-                veto_layer="HARD_PY",
-                veto_reason=",".join(veto.reasons),
-                price_at_veto=tech.close,
-                virtual_tp=float(tech.suggested_tp1),
-                virtual_sl=float(tech.suggested_sl),
-                feature_snapshot={
-                    "avg_value_idr_20d": tech.avg_value_idr_20d,
-                    "rr_ratio": tech.rr_ratio,
-                    "quant_score": tech.quant_score,
-                    "reasons": veto.reasons,
-                },
-            )
+            if log_vetoes:
+                log_shadow_veto(
+                    db_path=db_path,
+                    ticker=ticker,
+                    scan_date=scan_date_str,
+                    veto_layer="HARD_PY",
+                    veto_reason=",".join(veto.reasons),
+                    price_at_veto=tech.close,
+                    virtual_tp=float(tech.suggested_tp1),
+                    virtual_sl=float(tech.suggested_sl),
+                    feature_snapshot={
+                        "avg_value_idr_20d": tech.avg_value_idr_20d,
+                        "rr_ratio": tech.rr_ratio,
+                        "quant_score": tech.quant_score,
+                        "reasons": veto.reasons,
+                    },
+                )
             continue
 
         net_buy = net_buy_map.get(ticker)

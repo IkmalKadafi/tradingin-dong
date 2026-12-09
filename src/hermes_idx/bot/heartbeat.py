@@ -1,6 +1,7 @@
 """Daily 08.20 WIB Heartbeat telemetry collector, HTML formatter, and Telegram sender."""
 
 import html
+import logging
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,7 @@ from hermes_idx.market.ihsg_regime import IhsgRegimeResult, fetch_ihsg_regime
 from hermes_idx.news.ihsg_sentiment import IhsgSentimentResult, get_ihsg_sentiment
 
 WIB = ZoneInfo("Asia/Jakarta")
+logger = logging.getLogger(__name__)
 
 
 class HeartbeatReport(BaseModel):
@@ -98,8 +100,8 @@ def collect_heartbeat_report(
         ihsg_change_pct = regime_res.change_pct
         ihsg_ma20 = regime_res.ma20
         ihsg_ma50 = regime_res.ma50
-    except Exception:
-        pass
+    except (OSError, RuntimeError, ValueError, TimeoutError, KeyError) as exc:
+        logger.warning("Failed to fetch IHSG regime for heartbeat: %s", exc)
 
     sentiment_score: float | None = None
     key_takeaway = ""
@@ -127,7 +129,8 @@ def collect_heartbeat_report(
         risk_watch = list(sentiment_res.risk_watch)
         action_stance = sentiment_res.action_stance
         llm_offline = sentiment_res.llm_offline
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, TimeoutError, KeyError) as exc:
+        logger.warning("Failed to fetch IHSG sentiment for heartbeat: %s", exc)
         sentiment_note = f"[LLM_OFFLINE] {exc}"
 
     return HeartbeatReport(

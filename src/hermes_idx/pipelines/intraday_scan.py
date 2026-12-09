@@ -52,42 +52,76 @@ class IntradayScanResult(BaseModel):
     triggers: list[IntradayTriggerEvent] = Field(default_factory=list)
 
 
-def _unwrap_bar_dict(payload: Any) -> dict[str, Any] | None:
-    if not isinstance(payload, dict):
+def _extract_bar_from_payload(ticker: str, payload: Any) -> IntradayBar | None:
+    if isinstance(payload, dict) and isinstance(payload.get("data"), (dict, list)):
+        payload = payload["data"]
+
+    if isinstance(payload, dict) and "last_price" in payload:
+        last_price = float(payload["last_price"])
+        return IntradayBar(
+            ticker=ticker,
+            last_price=last_price,
+            day_open=float(payload.get("day_open", last_price)),
+            day_high=float(payload.get("day_high", last_price)),
+            day_low=float(payload.get("day_low", last_price)),
+            intraday_volume=float(payload.get("intraday_volume", 0.0)),
+            avg_volume_20d=float(payload.get("avg_volume_20d", 0.0)),
+            spread_pct=(
+                float(payload["spread_pct"])
+                if payload.get("spread_pct") is not None
+                else None
+            ),
+        )
+
+    rows: Any = None
+    if isinstance(payload, dict):
+        rows = payload.get("rows") or payload.get("candles") or payload.get("bars")
+    elif isinstance(payload, list):
+        rows = payload
+
+    if not isinstance(rows, list) or not rows:
         return None
-    nested = payload.get("data")
-    if isinstance(nested, dict):
-        return nested
-    return payload
+
+    valid_rows = [r for r in rows if isinstance(r, dict) and r.get("close") is not None]
+    if not valid_rows:
+        return None
+
+    latest = valid_rows[-1]
+    last_price = float(latest["close"])
+    day_open = float(valid_rows[0].get("open", last_price))
+    day_high = max(float(r.get("high", last_price)) for r in valid_rows)
+    day_low = min(float(r.get("low", last_price)) for r in valid_rows)
+    total_vol = sum(float(r.get("volume", 0.0)) for r in valid_rows)
+    avg_vol = float(latest.get("avg_volume_20d", total_vol))
+    return IntradayBar(
+        ticker=ticker,
+        last_price=last_price,
+        day_open=day_open,
+        day_high=day_high,
+        day_low=day_low,
+        intraday_volume=total_vol,
+        avg_volume_20d=avg_vol,
+    )
 
 
 def fetch_intraday_bar(
     ticker: str,
     idx_client: IdxEdgeClient,
-    endpoint: str = "/chart_intraday",
+    endpoint: str = "/api/chart/{ticker}",
 ) -> IntradayBar | None:
     """Fetch current intraday OHLCV bar from IDX Edge without calling broker endpoints."""
-    res = idx_client.get(endpoint, params={"ticker": ticker}, cache_ttl_seconds=0)
+    if "{ticker}" in endpoint:
+        target_ep = endpoint.format(ticker=ticker)
+        params = None
+    else:
+        target_ep = endpoint
+        params = {"ticker": ticker}
+
+    res = idx_client.get(target_ep, params=params, cache_ttl_seconds=0)
     if not res.ok:
         return None
 
-    data = _unwrap_bar_dict(res.data)
-    if not data or "last_price" not in data:
-        return None
-
-    last_price = float(data["last_price"])
-    return IntradayBar(
-        ticker=ticker,
-        last_price=last_price,
-        day_open=float(data.get("day_open", last_price)),
-        day_high=float(data.get("day_high", last_price)),
-        day_low=float(data.get("day_low", last_price)),
-        intraday_volume=float(data.get("intraday_volume", 0.0)),
-        avg_volume_20d=float(data.get("avg_volume_20d", 0.0)),
-        spread_pct=(
-            float(data["spread_pct"]) if data.get("spread_pct") is not None else None
-        ),
-    )
+    return _extract_bar_from_payload(ticker, res.data)
 
 
 def evaluate_intraday_trigger(
@@ -145,7 +179,7 @@ def run_intraday_trigger_scan(
     idx_client: IdxEdgeClient,
     now_wib: datetime | None = None,
     force: bool = False,
-    endpoint: str = "/chart_intraday",
+    endpoint: str = "/api/chart/{ticker}",
     min_volume_ratio: float = 1.2,
 ) -> IntradayScanResult:
     """Monitor the EOD watchlist intraday based solely on price action and volume."""

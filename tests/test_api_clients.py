@@ -254,3 +254,38 @@ def test_zapi_401_429_triggers_alert_and_fallback(tmp_path: Path) -> None:
         ).fetchone()
     assert row["http_status"] == 429
     assert row["zap_cost"] == 0
+
+
+def test_clients_reject_html_200_and_do_not_cache(tmp_path: Path) -> None:
+    db_path = tmp_path / "html_reject.db"
+    init_db(db_path)
+
+    def html_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/html; charset=utf-8"},
+            text="<!doctype html><html><body>SPA</body></html>",
+        )
+
+    idx_client = IdxEdgeClient(
+        api_key="test-idx-key",
+        db_path=db_path,
+        transport=httpx.MockTransport(html_handler),
+    )
+    idx_res = idx_client.get("/api/broker-summary/BBCA", cache_ttl_seconds=3600)
+    assert idx_res.ok is False
+    assert idx_res.error_code == "INVALID_NON_JSON_RESPONSE"
+
+    zapi_client = ZapiClient(
+        api_key="test-zapi-key",
+        db_path=db_path,
+        transport=httpx.MockTransport(html_handler),
+    )
+    zapi_res = zapi_client.get("IDX", "/v1/finance:idx/suspension", cache_ttl_seconds=3600)
+    assert zapi_res.ok is False
+    assert zapi_res.fallback_mode is True
+    assert zapi_res.error_code == "INVALID_NON_JSON_RESPONSE"
+
+    with db_session(db_path) as conn:
+        cache_count = conn.execute("SELECT COUNT(*) FROM data_cache").fetchone()[0]
+    assert cache_count == 0

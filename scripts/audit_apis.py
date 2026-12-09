@@ -13,8 +13,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Audit stock.arjum.com and zapi.ink API connectivity and quotas."
     )
-    parser.add_argument("--idx-endpoint", default="/", help="IDX Edge endpoint to probe.")
-    parser.add_argument("--zapi-endpoint", default="/", help="Zapi endpoint to probe.")
+    parser.add_argument(
+        "--idx-endpoint",
+        default="/api/screener/latest",
+        help="IDX Edge endpoint to probe.",
+    )
+    parser.add_argument(
+        "--zapi-endpoint",
+        default="/v1/finance:idx/suspension",
+        help="Zapi endpoint to probe.",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",

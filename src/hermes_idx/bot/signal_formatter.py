@@ -1,6 +1,7 @@
 """Telegram HTML formatter and photo/text delivery for stock signals (FR-04/FR-06)."""
 
 import html
+from collections.abc import Sequence
 from pathlib import Path
 
 import httpx
@@ -132,3 +133,43 @@ def deliver_signal_to_telegram(
         parse_mode="HTML",
         transport=transport,
     )
+
+
+def format_eod_watchlist_summary(
+    decisions: Sequence[SignalDecision],
+    ihsg_regime: str,
+    as_of_wib: str,
+) -> str:
+    """Consolidate WAIT watchlist decisions into 1 compact Telegram HTML summary."""
+    esc = html.escape
+    lines: list[str] = [
+        "📋 <b>RINGKASAN WATCHLIST EOD (MODE PANTAU / WAIT)</b>",
+        f"🕒 {esc(as_of_wib)}  |  IHSG: <b>{esc(ihsg_regime)}</b>  |  Kandidat: <b>{len(decisions)}</b>",
+        "",
+    ]
+
+    for idx, dec in enumerate(decisions, start=1):
+        reason = dec.blocked_by_reason or "WAIT"
+        summary = (
+            dec.analysis.plain_summary_id
+            if dec.analysis is not None
+            else (dec.summary_id or "[LLM_OFFLINE]")
+        )
+        short_sum = summary[:170] + "..." if len(summary) > 173 else summary
+        lines.extend(
+            [
+                (
+                    f"<b>{idx}. {esc(dec.ticker)}.JK</b> — Entry <code>Rp {dec.entry_price:,}</code> | "
+                    f"TP1 <code>Rp {dec.tp1:,}</code> | SL <code>Rp {dec.sl:,}</code> (R:R 1:{dec.rr_ratio:.2f})"
+                ),
+                f"   • Status: <code>{esc(reason)}</code> | {esc(short_sum)}",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            "💡 <i>Ingin lihat peta grafik &amp; analisa penuh 1 saham? Kirim:</i> <code>/deepdive KODE</code>",
+        ]
+    )
+    return "\n".join(lines)

@@ -11,6 +11,7 @@ from hermes_idx.clients.base import (
     ApiResponse,
     build_cache_key,
     classify_http_error,
+    parse_json_strict,
     parse_response_payload,
     read_cache,
     write_cache,
@@ -85,7 +86,10 @@ class IdxEdgeClient:
             if cached is not None:
                 return ApiResponse(ok=True, status_code=200, data=cached, cache_hit=True)
 
-        headers = {"X-API-Key": self.api_key}
+        headers = {
+            "X-API-Key": self.api_key,
+            "Accept": "application/json",
+        }
         try:
             with httpx.Client(
                 base_url=self.base_url,
@@ -102,13 +106,23 @@ class IdxEdgeClient:
             )
 
         self._increment_daily_usage()
-        payload = parse_response_payload(response)
 
         if response.status_code == 200:
+            is_json, payload = parse_json_strict(response)
+            if not is_json:
+                return ApiResponse(
+                    ok=False,
+                    status_code=response.status_code,
+                    fallback_mode=True,
+                    error_code="INVALID_NON_JSON_RESPONSE",
+                    error_message="IDX Edge returned non-JSON/HTML response",
+                )
             if cache_ttl_seconds > 0:
                 with db_session(self.db_path) as conn:
                     write_cache(conn, cache_key, "idx_edge", payload, cache_ttl_seconds)
             return ApiResponse(ok=True, status_code=200, data=payload)
+
+        payload = parse_response_payload(response)
 
         alert_needed, error_code = classify_http_error(response.status_code)
         return ApiResponse(

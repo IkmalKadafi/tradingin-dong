@@ -12,6 +12,7 @@ from hermes_idx.clients.base import (
     ApiResponse,
     build_cache_key,
     classify_http_error,
+    parse_json_strict,
     parse_response_payload,
     read_cache,
     write_cache,
@@ -68,7 +69,7 @@ class ZapiClient:
         self,
         api_key: str,
         db_path: Path,
-        base_url: str = "https://zapi.ink",
+        base_url: str = "https://api.zapi.ink",
         daily_cap: int = 25,
         monthly_quota: int = 600,
         idx_max_cost: int = 2,
@@ -189,7 +190,10 @@ class ZapiClient:
                 ),
             )
 
-        headers = {"x-api-key": self.api_key}
+        headers = {
+            "x-api-key": self.api_key,
+            "Accept": "application/json",
+        }
         try:
             with httpx.Client(
                 base_url=self.base_url,
@@ -209,9 +213,17 @@ class ZapiClient:
 
         zap_cost = self._extract_zap_cost(response, estimated_zap_cost)
         self._log_usage(source_group, normalized_endpoint, zap_cost, False, response.status_code)
-        payload = parse_response_payload(response)
 
         if 200 <= response.status_code < 300:
+            is_json, payload = parse_json_strict(response)
+            if not is_json:
+                return ApiResponse(
+                    ok=False,
+                    status_code=response.status_code,
+                    fallback_mode=True,
+                    error_code="INVALID_NON_JSON_RESPONSE",
+                    error_message="Zapi returned non-JSON/HTML response",
+                )
             if cache_ttl_seconds > 0:
                 with db_session(self.db_path) as conn:
                     write_cache(conn, cache_key, f"zapi:{source_group}", payload, cache_ttl_seconds)
@@ -221,6 +233,8 @@ class ZapiClient:
                 data=payload,
                 zap_cost=zap_cost,
             )
+
+        payload = parse_response_payload(response)
 
         alert_needed, error_code = classify_http_error(response.status_code)
         return ApiResponse(

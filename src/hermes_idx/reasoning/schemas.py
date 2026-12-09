@@ -9,7 +9,7 @@ class EquityResearchOutput(BaseModel):
     """Output contract for equity_research.md skill."""
 
     fundamental_bias: Literal["BULLISH", "NEUTRAL", "BEARISH"]
-    valuation_note: str = Field(min_length=1, max_length=320)
+    valuation_note: str = Field(min_length=1, max_length=450)
     ownership_insider_signal: str = Field(default="Tidak ada data insider", max_length=240)
     key_catalysts: list[str] = Field(default_factory=list)
     equity_score: float = Field(ge=0.0, le=100.0)
@@ -52,7 +52,7 @@ class Stage2MultiLensOutput(BaseModel):
     macro: MacroStrategyOutput
     quant: QuantResearchOutput
     risk: RiskAnalysisOutput
-    plain_summary_id: str = Field(min_length=1, max_length=420)
+    plain_summary_id: str = Field(min_length=1, max_length=700)
 
 
 class Stage2Result(BaseModel):

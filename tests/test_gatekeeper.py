@@ -116,19 +116,35 @@ def test_fetch_daily_board_snapshot_caches_zapi_and_merges_manual_blocklist(
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal calls
         calls += 1
-        if request.url.path == "/idx/special-monitoring":
-            return httpx.Response(200, json={"fca": ["BREN"], "uma": [], "suspended": []})
-        if request.url.path == "/idx/corporate-actions":
+        if request.url.path == "/v1/finance:idx/market-activity":
+            return httpx.Response(
+                200,
+                json={"data": {"data": {"Results": [{"KodeEmiten": "BREN", "UMAID": 1}]}}},
+            )
+        if request.url.path == "/v1/finance:idx/calendar":
             return httpx.Response(
                 200,
                 json={
-                    "corporate_actions": [
-                        {
-                            "ticker": "BBCA",
-                            "action_type": "DIVIDEND",
-                            "ex_date": "2026-12-10",
-                        }
-                    ]
+                    "data": {
+                        "items": [
+                            {
+                                "code": "BBCA",
+                                "action_type": "DIVIDEND",
+                                "ex_date": "2026-12-10",
+                            }
+                        ]
+                    }
+                },
+            )
+        if request.url.path == "/v1/finance:idx/suspension":
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "items": [
+                            {"code": "MKNT", "infoType": "SPT", "title": "Temporary Trading Suspension"}
+                        ]
+                    }
                 },
             )
         return httpx.Response(404, json={})
@@ -145,11 +161,12 @@ def test_fetch_daily_board_snapshot_caches_zapi_and_merges_manual_blocklist(
         manual_path=manual_path,
         cache_ttl_seconds=86400,
     )
-    assert calls == 2
+    assert calls == 3
     assert snap_1.fallback_mode is False
     assert snap_1.source == "zapi_idx+manual_blocklist"
-    assert "BREN" in snap_1.fca
+    assert "BREN" in snap_1.uma
     assert "ABCD" in snap_1.uma
+    assert "MKNT" in snap_1.suspended
     assert len(snap_1.corporate_actions) == 1
     assert snap_1.corporate_actions[0].ticker == "BBCA"
 
@@ -159,8 +176,8 @@ def test_fetch_daily_board_snapshot_caches_zapi_and_merges_manual_blocklist(
         manual_path=manual_path,
         cache_ttl_seconds=86400,
     )
-    assert calls == 2
-    assert "BREN" in snap_2.fca
+    assert calls == 3
+    assert "BREN" in snap_2.uma
     assert "ABCD" in snap_2.uma
 
 

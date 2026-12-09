@@ -6,6 +6,7 @@ import pandas as pd
 
 from hermes_idx.bot.signal_formatter import (
     deliver_signal_to_telegram,
+    format_eod_watchlist_summary,
     format_signal_message,
 )
 from hermes_idx.market.stock_chart import render_stock_chart_from_df
@@ -192,3 +193,19 @@ def test_deliver_signal_to_telegram_handles_short_and_long_captions(
     )
     assert ok_long is True
     assert [c[0] for c in long_calls] == ["sendPhoto", "sendMessage"]
+
+
+def test_format_eod_watchlist_summary_consolidates_wait_signals() -> None:
+    d1 = _sample_decision(action="WAIT", llm_offline=False)
+    d2 = _sample_decision(action="WAIT", llm_offline=True).model_copy(
+        update={"ticker": "BMRI"}
+    )
+    summary = format_eod_watchlist_summary(
+        decisions=[d1, d2],
+        ihsg_regime="BEARISH",
+        as_of_wib="2026-12-09 18:00 WIB",
+    )
+    assert "RINGKASAN WATCHLIST EOD" in summary
+    assert "BBCA.JK" in summary
+    assert "BMRI.JK" in summary
+    assert "/deepdive KODE" in summary

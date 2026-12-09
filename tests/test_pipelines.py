@@ -153,7 +153,7 @@ def test_intraday_scan_never_calls_broker_summary_endpoints(tmp_path: Path) -> N
         now_wib=datetime(2026, 12, 9, 10, 30, tzinfo=WIB),
     )
 
-    assert requested_paths == ["/chart_intraday"]
+    assert requested_paths == ["/api/chart/BBCA"]
     assert all("broker" not in p.lower() and "akumulasi" not in p.lower() for p in requested_paths)
     assert result.skipped is False
     assert len(result.triggers) == 1

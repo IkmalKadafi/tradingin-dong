@@ -209,3 +209,24 @@ def test_run_stage1_screener_caps_top_5_and_logs_shadow_veto(tmp_path: Path) -> 
     assert len(rows) == 2
     assert all(r["veto_layer"] == "HARD_PY" for r in rows)
     assert {r["ticker"] for r in rows} == {"BREN", "ILLQ"}
+
+    # Re-running same day deduplicates shadow_veto_log; log_vetoes=False also writes 0 rows
+    run_stage1_screener(
+        universe_ohlcv=universe,
+        board_snapshot=board,
+        db_path=db_path,
+        max_candidates=5,
+        as_of_date=date(2026, 12, 9),
+        log_vetoes=True,
+    )
+    run_stage1_screener(
+        universe_ohlcv=universe,
+        board_snapshot=board,
+        db_path=db_path,
+        max_candidates=5,
+        as_of_date=date(2026, 12, 10),
+        log_vetoes=False,
+    )
+    with db_session(db_path) as conn:
+        total_rows = conn.execute("SELECT COUNT(*) FROM shadow_veto_log").fetchone()[0]
+    assert total_rows == 2

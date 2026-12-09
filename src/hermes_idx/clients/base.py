@@ -100,3 +100,17 @@ def parse_response_payload(response: httpx.Response) -> Any:
         return response.json()
     except ValueError:
         return response.text
+
+
+def parse_json_strict(response: httpx.Response) -> tuple[bool, Any]:
+    """Parse JSON strictly, rejecting HTML or non-JSON responses even on HTTP 200."""
+    content_type = response.headers.get("content-type", "").lower()
+    if "text/html" in content_type or "application/xhtml" in content_type:
+        return False, None
+    text = response.text.lstrip()
+    if text.lower().startswith(("<!doctype html", "<html")):
+        return False, None
+    try:
+        return True, response.json()
+    except ValueError:
+        return False, None

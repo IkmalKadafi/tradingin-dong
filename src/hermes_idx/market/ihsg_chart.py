@@ -599,7 +599,7 @@ def render_ihsg_chart_subprocess(
             timeout=timeout,
             check=False,
         )
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
 
     if proc.returncode == 0 and output_path.is_file() and output_path.stat().st_size > 0:

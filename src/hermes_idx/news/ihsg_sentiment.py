@@ -1,5 +1,6 @@
 """IHSG macro news fetcher (Google News RSS) and Gemini structured sentiment scorer."""
 
+import logging
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -7,6 +8,7 @@ from typing import Any
 
 import feedparser
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, Field
 
@@ -19,6 +21,7 @@ DEFAULT_IHSG_RSS_URL = (
     "q=%22IHSG%22+OR+%22Bursa+Efek+Indonesia%22&hl=id&gl=ID&ceid=ID:id"
 )
 IHSG_SENTIMENT_CACHE_KEY = "news:ihsg_sentiment_v2"
+logger = logging.getLogger(__name__)
 
 
 class NewsHeadline(BaseModel):
@@ -184,7 +187,19 @@ def score_ihsg_sentiment_with_gemini(
                     llm_offline=False,
                     model_version=active_model,
                 )
-            except Exception:
+            except (
+                genai_errors.APIError,
+                OSError,
+                RuntimeError,
+                ValueError,
+                TimeoutError,
+            ) as exc:
+                logger.warning(
+                    "IHSG sentiment call failed (%s attempt %d): %s",
+                    active_model,
+                    attempt + 1,
+                    exc,
+                )
                 if attempt < max_retries and base_backoff_seconds > 0:
                     time.sleep(base_backoff_seconds * (2**attempt))
 
