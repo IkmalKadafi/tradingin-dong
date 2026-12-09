@@ -40,3 +40,13 @@ Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan 
   .\.venv\Scripts\python.exe scripts/run_bot.py
   ```
 - Pastikan perintah hanya diproses dari `TELEGRAM_CHAT_ID` yang terdaftar di `.env`.
+
+### 4. Pipeline Sinyal Fase 2 (FR-02 EOD vs Intraday)
+- **EOD Deep Scan (17.45 WIB, Hari Bursa):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_eod.py
+  ```
+- **Intraday Trigger (09.30–15.30 WIB, Hari Bursa):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_intraday.py
+  ```

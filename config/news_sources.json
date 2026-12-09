@@ -1,0 +1,18 @@
+{
+  "google_news_ticker_template": "https://news.google.com/rss/search?q=%22{ticker}%22+saham+BEI&hl=id&gl=ID&ceid=ID:id",
+  "local_media_rss": [
+    {
+      "name": "Kontan Investasi",
+      "url": "https://investasi.kontan.co.id/rss"
+    },
+    {
+      "name": "CNBC Indonesia Market",
+      "url": "https://www.cnbcindonesia.com/market/rss"
+    },
+    {
+      "name": "Bisnis Market",
+      "url": "https://market.bisnis.com/rss"
+    }
+  ],
+  "blogger_whitelist": []
+}
