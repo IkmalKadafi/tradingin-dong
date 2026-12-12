@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule Hermes-IDX Daily Heartbeat at 08:20 WIB (Mon-Fri)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 08:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

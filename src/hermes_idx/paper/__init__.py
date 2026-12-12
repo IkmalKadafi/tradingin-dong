@@ -31,6 +31,12 @@ from hermes_idx.paper.real_executions import (
     record_real_close,
     record_real_fill,
 )
+from hermes_idx.paper.updater import (
+    DailyPaperUpdateResult,
+    fetch_latest_daily_bars,
+    format_paper_update_summary,
+    run_daily_paper_update,
+)
 
 __all__ = [
     "CIRCUIT_BREAKER_REASON_KEY",
@@ -38,6 +44,7 @@ __all__ = [
     "CircuitBreakerResult",
     "ClosedPositionResult",
     "DailyBar",
+    "DailyPaperUpdateResult",
     "OpenPositionResult",
     "PortfolioSnapshot",
     "PositionSizeResult",
@@ -51,11 +58,14 @@ __all__ = [
     "evaluate_circuit_breaker",
     "evaluate_open_positions",
     "evaluate_shadow_vetoes",
+    "fetch_latest_daily_bars",
     "format_circuit_breaker_alert",
+    "format_paper_update_summary",
     "format_portfolio_message",
     "get_real_portfolio_summary",
     "open_paper_position",
     "record_real_close",
     "record_real_fill",
     "reset_circuit_breaker",
+    "run_daily_paper_update",
 ]

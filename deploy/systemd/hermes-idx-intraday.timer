@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule Hermes-IDX Intraday Trigger Scan every 30m (BEI Sessions, Mon-Fri)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 09:30:00
+OnCalendar=Mon..Fri *-*-* 10..11:00,30:00
+OnCalendar=Mon..Fri *-*-* 13:30:00
+OnCalendar=Mon..Fri *-*-* 14..15:00,30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

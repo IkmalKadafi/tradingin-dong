@@ -34,7 +34,7 @@ Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan 
   .\.venv\Scripts\python.exe scripts/run_heartbeat.py
   ```
 
-### 3. Kontrol Bot Telegram (`/pause`, `/resume`, `/status`, `/fill`, `/close`, `/portfolio`, `/deepdive`, `/approve`, `/rollback`)
+### 3. Kontrol Bot Telegram (`/pause`, `/resume`, `/status`, `/fill`, `/close`, `/portfolio`, `/deepdive`, `/approve`, `/rollback`, `/stats`, `/reset_cb`)
 - Jalankan listener bot:
   ```powershell
   .\.venv\Scripts\python.exe scripts/run_bot.py
@@ -61,3 +61,17 @@ Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan 
   .\.venv\Scripts\python.exe scripts/backup_db.py
   ```
   *(Tambahkan `--dry-run` untuk menguji backup + restore lokal tanpa mengirim ke Telegram).*
+
+### 6. Fase 4: Update Paper Trading Harian, KPI & Backtest
+- **Daily Paper Trading & Triple-Barrier Update (18.15 WIB, Hari Bursa):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/update_paper_positions.py
+  ```
+- **Laporan KPI Bab 6 & Audit Shadow Veto:**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/report_stats.py --veto-audit
+  ```
+- **Ephemeral Local Backtest & Usulan Kalibrasi Playbook:**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_backtest.py --dry-run
+  ```

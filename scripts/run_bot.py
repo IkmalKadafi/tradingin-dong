@@ -20,7 +20,8 @@ def main() -> int:
     app = build_telegram_application(settings)
     print(
         "Hermes-IDX Telegram bot listening "
-        "(/pause, /resume, /status, /fill, /close, /portfolio, /deepdive, /approve, /rollback)..."
+        "(/pause, /resume, /status, /fill, /close, /portfolio, "
+        "/deepdive, /approve, /rollback, /stats, /reset_cb)..."
     )
     app.run_polling()
     return 0

@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
-from hermes_idx.bot.telegram_bot import is_manual_paused
 from hermes_idx.clients.idx_edge import IdxEdgeClient
+from hermes_idx.db.database import get_circuit_breaker_status, is_manual_paused
 from hermes_idx.market.holidays import is_idx_trading_day
 from hermes_idx.pipelines.watchlist import WatchlistItem, load_watchlist
 from hermes_idx.screener.technicals import round_to_idx_tick
@@ -189,6 +189,9 @@ def run_intraday_trigger_scan(
 
     if not force and is_manual_paused(db_path):
         return IntradayScanResult(skipped=True, skip_reason="MANUAL_PAUSED")
+
+    if not force and get_circuit_breaker_status(db_path) != "ACTIVE":
+        return IntradayScanResult(skipped=True, skip_reason="CIRCUIT_BREAKER_HALT")
 
     watchlist = load_watchlist(db_path)
     if watchlist is None or not watchlist.items:

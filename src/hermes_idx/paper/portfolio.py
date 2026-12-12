@@ -11,10 +11,6 @@ from pydantic import BaseModel, Field
 
 from hermes_idx.config import AppConfig
 from hermes_idx.db.database import db_session, get_circuit_breaker_status
-from hermes_idx.learning.episodic_rag import (
-    build_post_mortem_summary,
-    record_trade_post_mortem_on_conn,
-)
 from hermes_idx.market.gatekeeper import normalize_ticker
 from hermes_idx.reasoning.confluence import SignalDecision
 from hermes_idx.screener.technicals import is_near_ara_or_arb
@@ -480,6 +476,11 @@ def evaluate_open_positions(
     max_holding_days: int = 10,
 ) -> list[ClosedPositionResult]:
     """Close OPEN signals hitting TP1, SL, or max holding horizon and record net P&L."""
+    from hermes_idx.learning.episodic_rag import (
+        build_post_mortem_summary,
+        record_trade_post_mortem_on_conn,
+    )
+
     normalized_bars = {normalize_ticker(k): v for k, v in daily_bars.items()}
     closed_results: list[ClosedPositionResult] = []
 
@@ -502,7 +503,9 @@ def evaluate_open_positions(
             )
             open_dt = date.fromisoformat(str(row["signal_date"])[:10])
             bar_dt = date.fromisoformat(bar.date[:10])
-            holding_days = max(0, (bar_dt - open_dt).days)
+            if bar_dt <= open_dt:
+                continue
+            holding_days = (bar_dt - open_dt).days
 
             label, raw_exit, arb_deferred = _evaluate_bar_against_barrier(
                 tp=float(row["tp1"]),
@@ -650,7 +653,9 @@ def evaluate_shadow_vetoes(
             )
             scan_dt = date.fromisoformat(str(row["scan_date"])[:10])
             bar_dt = date.fromisoformat(bar.date[:10])
-            holding_days = max(0, (bar_dt - scan_dt).days)
+            if bar_dt <= scan_dt:
+                continue
+            holding_days = (bar_dt - scan_dt).days
 
             label, _raw_exit, _deferred = _evaluate_bar_against_barrier(
                 tp=float(row["virtual_tp"]),

@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule Hermes-IDX Daily Paper Update at 18:15 WIB (Mon-Fri)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 18:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

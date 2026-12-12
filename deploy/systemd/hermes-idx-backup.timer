@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule Hermes-IDX Weekly SQLite Backup at Sunday 20:00 WIB
+
+[Timer]
+OnCalendar=Sun *-*-* 20:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -211,6 +211,7 @@ def main() -> int:
             db_path=db_path,
             now_wib=now_wib,
             record_cooldown_on_buy=not args.dry_run,
+            log_soft_veto=not args.dry_run,
         )
 
         if decision.action == "WAIT" and not args.send_wait_charts:
@@ -278,6 +279,24 @@ def main() -> int:
                 print(f"[SIGNAL_SEND_FAILED] {item.ticker} ({decision.action})")
 
         if not args.dry_run and decision.action == "BUY":
+            feature_snap: dict[str, object] = {
+                "candle_pattern": candidate.technicals.candle_pattern,
+                "broker_flow_verdict": (
+                    decision.analysis.quant.broker_flow_verdict
+                    if decision.analysis is not None
+                    else "ACCUMULATION"
+                    if (candidate.eod_broker_net_buy or 0.0) > 0
+                    else "NEUTRAL"
+                ),
+                "scan_phase": "EOD",
+                "macro_bias": (
+                    decision.analysis.macro.macro_bias
+                    if decision.analysis is not None
+                    else "NEUTRAL"
+                ),
+                "rsi14": candidate.technicals.rsi14,
+                "volume_ratio": candidate.technicals.volume_ratio,
+            }
             paper_res = open_paper_position(
                 db_path=db_path,
                 decision=decision,
@@ -286,6 +305,7 @@ def main() -> int:
                 ihsg_regime=ihsg.regime,
                 ihsg_sentiment_score=ihsg_sent.score,
                 signal_date=now_wib.strftime("%Y-%m-%d"),
+                feature_snapshot=feature_snap,
                 ara_arb_flag=ob_lock_flag or candidate.technicals.ara_arb_flag,
             )
             if paper_res.opened:

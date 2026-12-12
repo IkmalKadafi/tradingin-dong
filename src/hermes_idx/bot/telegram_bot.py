@@ -22,7 +22,12 @@ from hermes_idx.learning.playbook_manager import (
     approve_playbook_version,
     rollback_playbook_version,
 )
+from hermes_idx.learning.stats_report import (
+    build_stats_report,
+    format_stats_report_message,
+)
 from hermes_idx.market.gatekeeper import normalize_ticker
+from hermes_idx.paper.circuit_breaker import reset_circuit_breaker
 from hermes_idx.paper.portfolio import compute_portfolio_snapshot
 from hermes_idx.paper.real_executions import (
     format_portfolio_message,
@@ -248,11 +253,25 @@ def handle_bot_command(
             ),
         )
 
+    if cmd == "/stats":
+        report = build_stats_report(db_path, cfg)
+        return True, format_stats_report_message(report)
+
+    if cmd == "/reset_cb":
+        reset_circuit_breaker(db_path)
+        return (
+            True,
+            (
+                "Circuit Breaker direset ke ACTIVE. "
+                "Sinyal BUY kembali diizinkan pasca evaluasi."
+            ),
+        )
+
     return (
         False,
         (
             "Perintah tidak dikenali. Gunakan /pause, /resume, /status, "
-            "/fill, /close, /portfolio, /deepdive, /approve, atau /rollback."
+            "/fill, /close, /portfolio, /deepdive, /approve, /rollback, /stats, atau /reset_cb."
         ),
     )
 
@@ -321,6 +340,8 @@ def build_telegram_application(settings: Settings) -> Application:
         "portfolio",
         "approve",
         "rollback",
+        "stats",
+        "reset_cb",
     ):
         app.add_handler(CommandHandler(cmd_name, _dispatch))
     app.add_handler(CommandHandler("deepdive", _handle_deepdive))

@@ -31,6 +31,52 @@ class PlaybookVersionRecord(BaseModel):
     file_snapshot: str
 
 
+class PlaybookRuntimeParams(BaseModel):
+    """Runtime tunable thresholds parsed from active STRATEGY_PLAYBOOK.md."""
+
+    min_quant_score: float = Field(default=65.0, ge=0.0, le=100.0)
+    min_equity_score: float = Field(default=65.0, ge=0.0, le=100.0)
+    min_rr_ratio: float = Field(default=1.5, ge=1.5, le=10.0)
+    max_risk_per_trade_pct: float = Field(default=1.5, gt=0.0, le=1.5)
+    max_holding_days: int = Field(default=10, ge=1, le=60)
+    allow_bearish_entries: bool = False
+
+
+_KV_FLOAT_RE = re.compile(
+    r"`?(min_quant_score|min_equity_score|min_rr_ratio|max_risk_per_trade_pct|max_holding_days)`?\s*:\s*([0-9]+(?:\.[0-9]+)?)"
+)
+_KV_BOOL_RE = re.compile(
+    r"`?(allow_bearish_entries)`?\s*:\s*(true|false)",
+    re.IGNORECASE,
+)
+
+
+def load_playbook_runtime_params(
+    playbook_path: Path = DEFAULT_PLAYBOOK_PATH,
+) -> PlaybookRuntimeParams:
+    """Parse calibrated parameters from STRATEGY_PLAYBOOK.md enforcing CORE_RULES floors."""
+    if not playbook_path.is_file():
+        return PlaybookRuntimeParams()
+
+    content = playbook_path.read_text(encoding="utf-8")
+    parsed: dict[str, Any] = {}
+    for key, val in _KV_FLOAT_RE.findall(content):
+        num = float(val)
+        if key == "min_rr_ratio":
+            parsed[key] = max(1.5, min(10.0, num))
+        elif key == "max_risk_per_trade_pct":
+            parsed[key] = min(1.5, max(0.1, num))
+        elif key == "max_holding_days":
+            parsed[key] = max(1, min(60, round(num)))
+        else:
+            parsed[key] = min(100.0, max(0.0, num))
+
+    for key, val in _KV_BOOL_RE.findall(content):
+        parsed[key] = val.lower() == "true"
+
+    return PlaybookRuntimeParams.model_validate(parsed)
+
+
 def _assert_not_core_rules(target_path: Path) -> None:
     if (
         target_path.name.upper() == "CORE_RULES.MD"

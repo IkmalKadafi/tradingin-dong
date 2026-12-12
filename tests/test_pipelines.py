@@ -7,7 +7,7 @@ import pandas as pd
 
 from hermes_idx.bot.telegram_bot import set_manual_pause
 from hermes_idx.clients.idx_edge import IdxEdgeClient
-from hermes_idx.db.database import init_db
+from hermes_idx.db.database import CIRCUIT_BREAKER_KEY, init_db, set_state
 from hermes_idx.market.gatekeeper import BoardSnapshot
 from hermes_idx.pipelines.eod_scan import BrokerFlowSummary, run_eod_deep_scan
 from hermes_idx.pipelines.intraday_scan import run_intraday_trigger_scan
@@ -188,3 +188,26 @@ def test_intraday_scan_respects_manual_pause_and_empty_watchlist(tmp_path: Path)
     )
     assert paused_res.skipped is True
     assert paused_res.skip_reason == "MANUAL_PAUSED"
+
+
+def test_intraday_scan_respects_circuit_breaker_halt(tmp_path: Path) -> None:
+    db_path = tmp_path / "intraday_cb.db"
+    init_db(db_path)
+
+    from hermes_idx.db.database import db_session
+
+    with db_session(db_path) as conn:
+        set_state(conn, CIRCUIT_BREAKER_KEY, "HALTED")
+
+    idx_client = IdxEdgeClient(
+        api_key="test-idx-key",
+        db_path=db_path,
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={})),
+    )
+    halted_res = run_intraday_trigger_scan(
+        db_path=db_path,
+        idx_client=idx_client,
+        now_wib=datetime(2026, 12, 9, 10, 30, tzinfo=WIB),
+    )
+    assert halted_res.skipped is True
+    assert halted_res.skip_reason == "CIRCUIT_BREAKER_HALT"

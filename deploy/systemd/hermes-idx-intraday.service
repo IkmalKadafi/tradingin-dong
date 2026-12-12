@@ -1,0 +1,15 @@
+[Unit]
+Description=Hermes-IDX Intraday Trigger Scan (09.30-15.30 WIB)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=__RUN_USER__
+WorkingDirectory=/opt/hermes-idx
+EnvironmentFile=/opt/hermes-idx/.env
+ExecStart=/opt/hermes-idx/.venv/bin/python scripts/run_intraday.py
+Nice=10
+MemoryHigh=384M
+MemoryMax=512M
+StandardOutput=journal
+StandardError=journal

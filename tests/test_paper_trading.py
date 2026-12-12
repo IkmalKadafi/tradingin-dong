@@ -542,3 +542,80 @@ def test_circuit_breaker_halts_on_10pct_drawdown_or_5_consecutive_sl_and_blocks_
 
     reset_circuit_breaker(db_dd)
     assert get_circuit_breaker_status(db_dd) == "ACTIVE"
+
+
+def test_same_day_bar_does_not_trigger_lookahead_close_or_veto_label(
+    tmp_path: Path,
+) -> None:
+    db_path = tmp_path / "same_day.db"
+    init_db(db_path)
+    cfg = _app_config()
+
+    opened = open_paper_position(
+        db_path=db_path,
+        decision=_sample_buy_decision("BBCA", entry=9500, tp1=9900, sl=9275),
+        app_config=cfg,
+        scan_phase="EOD",
+        ihsg_regime="BULLISH",
+        signal_date="2026-12-10",
+    )
+    assert opened.opened is True
+
+    with db_session(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO shadow_veto_log (
+                ticker, scan_date, veto_layer, veto_reason,
+                price_at_veto, virtual_tp, virtual_sl
+            )
+            VALUES ('ASII', '2026-12-10', 'HARD_PY', 'RR_BELOW_1_5', 5000.0, 5300.0, 4800.0)
+            """
+        )
+
+    same_day_bars = {
+        "BBCA": DailyBar(
+            date="2026-12-10",
+            open=9500,
+            high=10000,
+            low=9100,
+            close=9950,
+            prev_close=9400,
+        ),
+        "ASII": DailyBar(
+            date="2026-12-10",
+            open=5000,
+            high=5400,
+            low=4950,
+            close=5350,
+            prev_close=4950,
+        ),
+    }
+
+    closed_same = evaluate_open_positions(db_path, same_day_bars, cfg)
+    labeled_same = evaluate_shadow_vetoes(db_path, same_day_bars)
+    assert closed_same == []
+    assert labeled_same == 0
+
+    next_day_bars = {
+        "BBCA": DailyBar(
+            date="2026-12-11",
+            open=9600,
+            high=9950,
+            low=9550,
+            close=9900,
+            prev_close=9550,
+        ),
+        "ASII": DailyBar(
+            date="2026-12-11",
+            open=5050,
+            high=5350,
+            low=5000,
+            close=5320,
+            prev_close=5000,
+        ),
+    }
+    closed_next = evaluate_open_positions(db_path, next_day_bars, cfg)
+    labeled_next = evaluate_shadow_vetoes(db_path, next_day_bars)
+    assert len(closed_next) == 1
+    assert closed_next[0].triple_barrier_label == "TP1_HIT"
+    assert labeled_next == 1

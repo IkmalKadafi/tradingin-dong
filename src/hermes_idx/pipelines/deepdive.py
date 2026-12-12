@@ -202,10 +202,11 @@ def run_deepdive_for_ticker(
         db_path=db_path,
         now_wib=dt,
         record_cooldown_on_buy=False,
+        log_soft_veto=not dry_run,
     )
 
     chart_path: Path | None = None
-    if not no_chart and not (dry_run and no_chart):
+    if not no_chart:
         chart_path = render_stock_chart_subprocess(
             output_path=Path(f"data/charts/{norm}_deepdive.png"),
             ticker=norm,

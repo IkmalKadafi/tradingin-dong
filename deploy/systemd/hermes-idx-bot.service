@@ -1,0 +1,21 @@
+[Unit]
+Description=Hermes-IDX Telegram Control Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__RUN_USER__
+WorkingDirectory=/opt/hermes-idx
+EnvironmentFile=/opt/hermes-idx/.env
+ExecStart=/opt/hermes-idx/.venv/bin/python scripts/run_bot.py
+Restart=always
+RestartSec=10
+Nice=5
+MemoryHigh=384M
+MemoryMax=512M
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

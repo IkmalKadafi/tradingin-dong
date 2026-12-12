@@ -1,0 +1,15 @@
+[Unit]
+Description=Hermes-IDX Daily Heartbeat (08.20 WIB)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=__RUN_USER__
+WorkingDirectory=/opt/hermes-idx
+EnvironmentFile=/opt/hermes-idx/.env
+ExecStart=/opt/hermes-idx/.venv/bin/python scripts/run_heartbeat.py
+Nice=10
+MemoryHigh=384M
+MemoryMax=512M
+StandardOutput=journal
+StandardError=journal
