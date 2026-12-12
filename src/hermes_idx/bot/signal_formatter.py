@@ -15,6 +15,8 @@ def format_signal_message(
     ihsg_regime: str,
     scan_phase: str,
     as_of_wib: str,
+    orderbook_line: str | None = None,
+    retail_risk_line: str | None = None,
 ) -> str:
     """Format SignalDecision into a clean, beginner-friendly Telegram HTML card."""
     esc = html.escape
@@ -77,6 +79,13 @@ def format_signal_message(
 
     if decision.blocked_by_reason and not decision.llm_offline:
         lines.append(f"• <b>Alasan Ditahan:</b> <code>{esc(decision.blocked_by_reason)}</code>")
+
+    if orderbook_line or retail_risk_line:
+        lines.extend(["", "📘 <b>VERIFIKASI ORDER BOOK &amp; RITEL</b>"])
+        if orderbook_line:
+            lines.append(f"• <b>Order Book:</b> {esc(orderbook_line)}")
+        if retail_risk_line:
+            lines.append(f"• <b>Stream Ritel:</b> {esc(retail_risk_line)}")
 
     lines.extend(
         [

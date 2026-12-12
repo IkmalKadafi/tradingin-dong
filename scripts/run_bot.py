@@ -1,4 +1,4 @@
-"""CLI runner for Hermes-IDX Telegram control bot (/pause, /resume, /status)."""
+"""CLI runner for Hermes-IDX Telegram control bot."""
 
 from hermes_idx.bot.telegram_bot import build_telegram_application
 from hermes_idx.config import load_settings
@@ -18,7 +18,10 @@ def main() -> int:
         return 1
 
     app = build_telegram_application(settings)
-    print("Hermes-IDX Telegram bot listening (/pause, /resume, /status)...")
+    print(
+        "Hermes-IDX Telegram bot listening "
+        "(/pause, /resume, /status, /fill, /close, /portfolio, /deepdive, /approve, /rollback)..."
+    )
     app.run_polling()
     return 0
 

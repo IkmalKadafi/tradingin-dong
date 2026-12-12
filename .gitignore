@@ -5,6 +5,7 @@ __pycache__/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+data/backups/
 data/charts/*.png
 logs/
 .pytest_cache/

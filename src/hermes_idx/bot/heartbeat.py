@@ -11,11 +11,14 @@ import httpx
 import psutil
 from pydantic import BaseModel, Field
 
-from hermes_idx.bot.telegram_bot import get_circuit_breaker_status, is_manual_paused
 from hermes_idx.clients.idx_edge import get_idx_edge_remaining_quota
 from hermes_idx.clients.zapi import get_zapi_usage_summary
 from hermes_idx.config import Settings
-from hermes_idx.db.database import init_db
+from hermes_idx.db.database import (
+    get_circuit_breaker_status,
+    init_db,
+    is_manual_paused,
+)
 from hermes_idx.market.holidays import is_idx_trading_day
 from hermes_idx.market.ihsg_regime import IhsgRegimeResult, fetch_ihsg_regime
 from hermes_idx.news.ihsg_sentiment import IhsgSentimentResult, get_ihsg_sentiment

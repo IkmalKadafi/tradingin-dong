@@ -34,7 +34,7 @@ Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan 
   .\.venv\Scripts\python.exe scripts/run_heartbeat.py
   ```
 
-### 3. Kontrol Bot Telegram (`/pause`, `/resume`, `/status`)
+### 3. Kontrol Bot Telegram (`/pause`, `/resume`, `/status`, `/fill`, `/close`, `/portfolio`, `/deepdive`, `/approve`, `/rollback`)
 - Jalankan listener bot:
   ```powershell
   .\.venv\Scripts\python.exe scripts/run_bot.py
@@ -50,3 +50,14 @@ Gunakan skill ini saat mengelola operasional harian, audit API, atau pengecekan 
   ```powershell
   .\.venv\Scripts\python.exe scripts/run_intraday.py
   ```
+
+### 5. Fase 3: Deepdive On-Demand & Auto-Backup SQLite Mingguan (Minggu 20.00 WIB)
+- **On-Demand Deepdive 1 Saham (Pluang Order Book + Stockbit Stream):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/run_deepdive.py BBCA
+  ```
+- **Weekly Compressed SQLite Backup (Minggu 20.00 WIB, `0 20 * * 0`):**
+  ```powershell
+  .\.venv\Scripts\python.exe scripts/backup_db.py
+  ```
+  *(Tambahkan `--dry-run` untuk menguji backup + restore lokal tanpa mengirim ke Telegram).*

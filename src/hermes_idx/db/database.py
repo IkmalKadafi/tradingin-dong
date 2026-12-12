@@ -95,3 +95,26 @@ def search_episodic_memory(
         (query, limit),
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+MANUAL_PAUSE_KEY = "manual_paused"
+CIRCUIT_BREAKER_KEY = "circuit_breaker_status"
+
+
+def set_manual_pause(db_path: Path, paused: bool) -> None:
+    """Persist manual pause state ('true' or 'false') into system_state."""
+    with db_session(db_path) as conn:
+        set_state(conn, MANUAL_PAUSE_KEY, "true" if paused else "false")
+
+
+def is_manual_paused(db_path: Path) -> bool:
+    """Return True if the bot is manually paused via /pause."""
+    with db_session(db_path) as conn:
+        val = get_state(conn, MANUAL_PAUSE_KEY, default="false")
+    return val == "true"
+
+
+def get_circuit_breaker_status(db_path: Path) -> str:
+    """Return current Circuit Breaker status from system_state (default ACTIVE)."""
+    with db_session(db_path) as conn:
+        return get_state(conn, CIRCUIT_BREAKER_KEY, default="ACTIVE") or "ACTIVE"

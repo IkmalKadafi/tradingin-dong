@@ -7,8 +7,11 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
-from hermes_idx.bot.telegram_bot import get_circuit_breaker_status, is_manual_paused
-from hermes_idx.db.database import db_session
+from hermes_idx.db.database import (
+    db_session,
+    get_circuit_breaker_status,
+    is_manual_paused,
+)
 from hermes_idx.market.gatekeeper import normalize_ticker
 from hermes_idx.market.ihsg_regime import IhsgRegimeResult
 from hermes_idx.reasoning.schemas import Stage2MultiLensOutput, Stage2Result

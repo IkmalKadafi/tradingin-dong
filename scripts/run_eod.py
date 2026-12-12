@@ -16,6 +16,7 @@ from hermes_idx.bot.signal_formatter import (
     format_signal_message,
 )
 from hermes_idx.clients.idx_edge import IdxEdgeClient
+from hermes_idx.clients.orderbook import fetch_pre_signal_orderbook
 from hermes_idx.clients.zapi import ZapiClient
 from hermes_idx.config import load_settings
 from hermes_idx.db.database import init_db
@@ -28,6 +29,7 @@ from hermes_idx.market.ihsg_regime import fetch_ihsg_regime
 from hermes_idx.market.stock_chart import render_stock_chart_subprocess
 from hermes_idx.news.emitter_news import fetch_emitter_news
 from hermes_idx.news.ihsg_sentiment import get_ihsg_sentiment
+from hermes_idx.paper.portfolio import open_paper_position
 from hermes_idx.pipelines.eod_scan import (
     fetch_history_ohlcv,
     fetch_screener_tickers,
@@ -43,6 +45,7 @@ from hermes_idx.screener.stage1 import Stage1Candidate
 from hermes_idx.screener.technicals import compute_technical_snapshot
 
 WIB = ZoneInfo("Asia/Jakarta")
+MAX_EOD_OB_CHECKS = 3
 DEFAULT_UNIVERSE = ("BBCA", "BBRI", "BMRI", "TLKM", "ASII", "ICBP", "UNTR", "ADRO", "INDF", "PGAS")
 logger = logging.getLogger(__name__)
 
@@ -164,6 +167,7 @@ def main() -> int:
 
     as_of_wib = now_wib.strftime("%Y-%m-%d %H:%M WIB")
     wait_decisions: list[SignalDecision] = []
+    ob_checks_done = 0
 
     for item in watchlist.items:
         df = universe.get(item.ticker)
@@ -197,6 +201,7 @@ def main() -> int:
                 api_key=settings.env.gemini_api_key,
                 model=settings.app.gemini_model,
                 fallback_models=settings.app.gemini_fallback_models,
+                db_path=db_path,
             )
 
         decision = evaluate_confluence(
@@ -216,6 +221,19 @@ def main() -> int:
                     f"({decision.blocked_by_reason or 'WAIT'}) ---"
                 )
             continue
+
+        ob_line: str | None = None
+        ob_lock_flag: str | None = None
+        if decision.action == "BUY":
+            if ob_checks_done < MAX_EOD_OB_CHECKS:
+                ob = fetch_pre_signal_orderbook(item.ticker, zapi_client)
+                ob_checks_done += 1
+                ob_line = ob.summary_line
+                ob_lock_flag = ob.ara_arb_lock_flag
+            else:
+                ob_line = (
+                    "[OB_SKIPPED] Kuota verifikasi order book EOD harian (3 saham) tercapai."
+                )
 
         chart_path: Path | None = None
         if not args.no_chart:
@@ -237,6 +255,7 @@ def main() -> int:
             ihsg_regime=ihsg.regime,
             scan_phase="EOD",
             as_of_wib=as_of_wib,
+            orderbook_line=ob_line,
         )
 
         if args.dry_run:
@@ -257,6 +276,25 @@ def main() -> int:
                 print(f"[SIGNAL_SENT] {item.ticker} ({decision.action})")
             else:
                 print(f"[SIGNAL_SEND_FAILED] {item.ticker} ({decision.action})")
+
+        if not args.dry_run and decision.action == "BUY":
+            paper_res = open_paper_position(
+                db_path=db_path,
+                decision=decision,
+                app_config=settings.app,
+                scan_phase="EOD",
+                ihsg_regime=ihsg.regime,
+                ihsg_sentiment_score=ihsg_sent.score,
+                signal_date=now_wib.strftime("%Y-%m-%d"),
+                ara_arb_flag=ob_lock_flag or candidate.technicals.ara_arb_flag,
+            )
+            if paper_res.opened:
+                print(
+                    f"[PAPER_OPENED] {paper_res.ticker} "
+                    f"lots={paper_res.virtual_lots} signal_id={paper_res.signal_id}"
+                )
+            else:
+                print(f"[PAPER_SKIPPED] {paper_res.ticker} ({paper_res.reason})")
 
     if wait_decisions:
         summary_msg = format_eod_watchlist_summary(

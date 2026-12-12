@@ -1,0 +1,61 @@
+"""Paper trading portfolio, BEI simulation math, and FR-08 Circuit Breaker."""
+
+from hermes_idx.paper.circuit_breaker import (
+    CIRCUIT_BREAKER_REASON_KEY,
+    CIRCUIT_BREAKER_TRIGGERED_AT_KEY,
+    CircuitBreakerResult,
+    evaluate_circuit_breaker,
+    format_circuit_breaker_alert,
+    reset_circuit_breaker,
+)
+from hermes_idx.paper.portfolio import (
+    ClosedPositionResult,
+    DailyBar,
+    OpenPositionResult,
+    PortfolioSnapshot,
+    PositionSizeResult,
+    TradePnlResult,
+    calculate_net_pnl,
+    calculate_position_size,
+    compute_portfolio_snapshot,
+    evaluate_open_positions,
+    evaluate_shadow_vetoes,
+    open_paper_position,
+)
+from hermes_idx.paper.real_executions import (
+    RealExecutionRecord,
+    RealHolding,
+    RealPortfolioSummary,
+    format_portfolio_message,
+    get_real_portfolio_summary,
+    record_real_close,
+    record_real_fill,
+)
+
+__all__ = [
+    "CIRCUIT_BREAKER_REASON_KEY",
+    "CIRCUIT_BREAKER_TRIGGERED_AT_KEY",
+    "CircuitBreakerResult",
+    "ClosedPositionResult",
+    "DailyBar",
+    "OpenPositionResult",
+    "PortfolioSnapshot",
+    "PositionSizeResult",
+    "RealExecutionRecord",
+    "RealHolding",
+    "RealPortfolioSummary",
+    "TradePnlResult",
+    "calculate_net_pnl",
+    "calculate_position_size",
+    "compute_portfolio_snapshot",
+    "evaluate_circuit_breaker",
+    "evaluate_open_positions",
+    "evaluate_shadow_vetoes",
+    "format_circuit_breaker_alert",
+    "format_portfolio_message",
+    "get_real_portfolio_summary",
+    "open_paper_position",
+    "record_real_close",
+    "record_real_fill",
+    "reset_circuit_breaker",
+]

@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 from pydantic import BaseModel
 
-from hermes_idx.bot.telegram_bot import is_manual_paused
 from hermes_idx.clients.idx_edge import IdxEdgeClient
+from hermes_idx.db.database import is_manual_paused
 from hermes_idx.market.gatekeeper import BoardSnapshot, normalize_ticker
 from hermes_idx.market.holidays import is_idx_trading_day
 from hermes_idx.pipelines.watchlist import (
